@@ -3,17 +3,20 @@ from __future__ import annotations
 from app.core.config import AppConfig
 
 
-def test_from_env_reads_cache_and_translation_settings(
+def test_from_env_reads_translation_and_dictionary_settings(
     monkeypatch,
     tmp_path,
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("APP_DEFAULT_MODEL", AppConfig.NLLB_ENGINE)
+    monkeypatch.setenv("APP_ENABLE_ADVANCED_NLLB", "true")
+    monkeypatch.setenv("APP_DEFAULT_TRANSLATION_MODEL", AppConfig.NLLB_ENGINE)
     monkeypatch.setenv("APP_MODEL_CACHE_DIR", str(tmp_path / "hf-cache"))
     monkeypatch.setenv("APP_OFFLINE_MODE", "true")
     monkeypatch.setenv("APP_DEVICE", "cuda")
     monkeypatch.setenv("APP_COMPUTE_TYPE", "float16")
     monkeypatch.setenv("APP_MAX_INPUT_LENGTH", "123")
+    monkeypatch.setenv("APP_DICTIONARY_DATA_PATH", str(tmp_path / "dictionary.json"))
+    monkeypatch.setenv("APP_MAX_LOOKUP_RESULTS", "7")
 
     config = AppConfig.from_env()
 
@@ -23,19 +26,23 @@ def test_from_env_reads_cache_and_translation_settings(
     assert config.device == "cuda"
     assert config.compute_type == "float16"
     assert config.max_input_length == 123
+    assert config.dictionary_data_path == tmp_path / "dictionary.json"
+    assert config.max_lookup_results == 7
+    assert config.enable_advanced_nllb is True
 
 
-def test_from_env_preserves_app_default_engine_compatibility(
+def test_from_env_preserves_legacy_default_engine_setting(
     monkeypatch,
     tmp_path,
 ) -> None:
     monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("APP_DEFAULT_TRANSLATION_MODEL", raising=False)
     monkeypatch.delenv("APP_DEFAULT_MODEL", raising=False)
-    monkeypatch.setenv("APP_DEFAULT_ENGINE", AppConfig.NLLB_ENGINE)
+    monkeypatch.setenv("APP_DEFAULT_ENGINE", AppConfig.MT5_ENGINE)
 
     config = AppConfig.from_env()
 
-    assert config.default_engine == AppConfig.NLLB_ENGINE
+    assert config.default_engine == AppConfig.MT5_ENGINE
 
 
 def test_from_env_adds_ct2_provider_when_model_dir_is_configured(

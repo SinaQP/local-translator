@@ -15,7 +15,7 @@ if str(PROJECT_ROOT) not in sys.path:
 # project root before importing the application package.
 from app.core.config import AppConfig  # noqa: E402
 from app.core.errors import AppError  # noqa: E402
-from app.main import create_providers  # noqa: E402
+from app.main import create_translation_providers  # noqa: E402
 from app.services.translation_service import TranslationService  # noqa: E402
 from app.utils.device import RuntimeDevice, detect_runtime_device  # noqa: E402
 
@@ -131,7 +131,10 @@ def benchmark_engine(
     settings = config.providers[engine_key]
 
     try:
-        provider = create_providers(config=config, runtime_device=runtime_device)[engine_key]
+        provider = create_translation_providers(
+            config=config,
+            runtime_device=runtime_device,
+        )[engine_key]
         service = TranslationService(
             providers={engine_key: provider},
             default_engine=engine_key,

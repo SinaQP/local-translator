@@ -12,7 +12,7 @@ from app.utils.device import RuntimeDevice
 
 class CTranslate2NLLBProvider(CTranslate2TranslationProvider):
     SOURCE_LANGUAGE = "eng_Latn"
-    TARGET_LANGUAGE_CANDIDATES = ("pes_Arab", "fas_Arab")
+    TARGET_LANGUAGE = "pes_Arab"
 
     def __init__(
         self,
@@ -59,20 +59,13 @@ class CTranslate2NLLBProvider(CTranslate2TranslationProvider):
 
     def _on_tokenizer_loaded(self, tokenizer: Any) -> None:
         lang_code_to_id = getattr(tokenizer, "lang_code_to_id", {})
-        self._target_language_code = next(
-            (
-                candidate
-                for candidate in self.TARGET_LANGUAGE_CANDIDATES
-                if candidate in lang_code_to_id
-            ),
-            None,
-        )
-        if self._target_language_code is None:
+        if self.TARGET_LANGUAGE not in lang_code_to_id:
             raise ModelLoadError(
                 self.label,
                 self.model_name,
-                "No supported Persian language code was found in the tokenizer.",
+                f"Target language code '{self.TARGET_LANGUAGE}' was not found in the tokenizer.",
             )
+        self._target_language_code = self.TARGET_LANGUAGE
 
     def _require_target_language_code(self) -> str:
         if self._target_language_code is None:

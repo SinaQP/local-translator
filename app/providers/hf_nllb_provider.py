@@ -17,7 +17,7 @@ LOGGER = logging.getLogger(__name__)
 
 class HuggingFaceNLLBProvider(TranslationProvider):
     SOURCE_LANGUAGE = "eng_Latn"
-    TARGET_LANGUAGE_CANDIDATES = ("pes_Arab", "fas_Arab")
+    TARGET_LANGUAGE = "pes_Arab"
 
     def __init__(
         self,
@@ -45,19 +45,13 @@ class HuggingFaceNLLBProvider(TranslationProvider):
             self._tokenizer = self._create_tokenizer()
 
             lang_code_to_id = getattr(self._tokenizer, "lang_code_to_id", {})
-            self._target_language_code = next(
-                (
-                    candidate
-                    for candidate in self.TARGET_LANGUAGE_CANDIDATES
-                    if candidate in lang_code_to_id
-                ),
-                None,
-            )
+            if self.TARGET_LANGUAGE not in lang_code_to_id:
+                raise ValueError(
+                    f"Target language code '{self.TARGET_LANGUAGE}' was not found in the tokenizer."
+                )
 
-            if self._target_language_code is None:
-                raise ValueError("No supported Persian language code was found in the tokenizer.")
-
-            self._target_language_token_id = lang_code_to_id[self._target_language_code]
+            self._target_language_code = self.TARGET_LANGUAGE
+            self._target_language_token_id = lang_code_to_id[self.TARGET_LANGUAGE]
             self._model = self._create_model()
             self._model.to(self.runtime_device.torch_device)
             self._model.eval()

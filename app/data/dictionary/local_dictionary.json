@@ -1,0 +1,251 @@
+[
+  {
+    "headword": "charge",
+    "lookup_terms": ["charge"],
+    "variants": ["charged", "charging"],
+    "senses": [
+      {
+        "part_of_speech": "noun",
+        "meanings": ["اتهام", "هزینه", "بار الکتریکی"],
+        "domains": ["law", "finance", "electronics"],
+        "examples": ["The charge was dismissed.", "The battery has no charge."]
+      },
+      {
+        "part_of_speech": "verb",
+        "meanings": ["متهم کردن", "هزینه گرفتن", "شارژ کردن"],
+        "domains": ["law", "finance", "electronics"],
+        "examples": ["They charged him with fraud.", "Charge the phone before leaving."]
+      }
+    ]
+  },
+  {
+    "headword": "current",
+    "lookup_terms": ["current"],
+    "variants": [],
+    "senses": [
+      {
+        "part_of_speech": "adjective",
+        "meanings": ["فعلی", "کنونی"],
+        "domains": ["general"],
+        "examples": ["Our current plan is simple."]
+      },
+      {
+        "part_of_speech": "noun",
+        "meanings": ["جریان", "جریان الکتریکی"],
+        "domains": ["physics", "electronics"],
+        "examples": ["The current is too strong.", "Measure the current first."]
+      }
+    ]
+  },
+  {
+    "headword": "issue",
+    "lookup_terms": ["issue"],
+    "variants": ["issues"],
+    "senses": [
+      {
+        "part_of_speech": "noun",
+        "meanings": ["موضوع", "مسئله", "شماره نشریه"],
+        "domains": ["general", "publishing"],
+        "examples": ["Safety is the main issue.", "I read the latest issue."]
+      },
+      {
+        "part_of_speech": "verb",
+        "meanings": ["صادر کردن", "منتشر کردن"],
+        "domains": ["law", "publishing"],
+        "examples": ["The court issued a ruling."]
+      }
+    ]
+  },
+  {
+    "headword": "cell",
+    "lookup_terms": ["cell"],
+    "variants": ["cells"],
+    "senses": [
+      {
+        "part_of_speech": "noun",
+        "meanings": ["سلول", "باتری", "اتاق زندان"],
+        "domains": ["biology", "electronics", "law"],
+        "examples": ["A cell divides.", "The prisoner returned to his cell."]
+      }
+    ]
+  },
+  {
+    "headword": "bond",
+    "lookup_terms": ["bond"],
+    "variants": ["bonds"],
+    "senses": [
+      {
+        "part_of_speech": "noun",
+        "meanings": ["پیوند", "اوراق قرضه", "ضمانت"],
+        "domains": ["general", "finance", "law"],
+        "examples": ["Trust creates a strong bond.", "Government bonds rose today."]
+      },
+      {
+        "part_of_speech": "verb",
+        "meanings": ["پیوند دادن", "بهم چسباندن"],
+        "domains": ["chemistry", "manufacturing"],
+        "examples": ["These surfaces bond quickly."]
+      }
+    ]
+  },
+  {
+    "headword": "draft",
+    "lookup_terms": ["draft"],
+    "variants": ["drafts", "drafted"],
+    "senses": [
+      {
+        "part_of_speech": "noun",
+        "meanings": ["پیش نویس", "باد سرد", "سربازگیری"],
+        "domains": ["writing", "general", "military"],
+        "examples": ["The first draft is ready.", "Close the window, there is a draft."]
+      },
+      {
+        "part_of_speech": "verb",
+        "meanings": ["پیش نویس کردن", "به خدمت فراخواندن"],
+        "domains": ["writing", "military"],
+        "examples": ["Please draft a short memo."]
+      }
+    ]
+  },
+  {
+    "headword": "appeal",
+    "lookup_terms": ["appeal"],
+    "variants": ["appeals", "appealed"],
+    "senses": [
+      {
+        "part_of_speech": "noun",
+        "meanings": ["درخواست", "تجدیدنظر", "جذابیت"],
+        "domains": ["law", "general"],
+        "examples": ["The court accepted the appeal.", "The design has wide appeal."]
+      },
+      {
+        "part_of_speech": "verb",
+        "meanings": ["درخواست کردن", "تجدیدنظر خواستن", "جذاب بودن"],
+        "domains": ["law", "general"],
+        "examples": ["They appealed the decision."]
+      }
+    ]
+  },
+  {
+    "headword": "conduct",
+    "lookup_terms": ["conduct"],
+    "variants": ["conducted", "conducting"],
+    "senses": [
+      {
+        "part_of_speech": "noun",
+        "meanings": ["رفتار", "نحوه عملکرد"],
+        "domains": ["general"],
+        "examples": ["His conduct was professional."]
+      },
+      {
+        "part_of_speech": "verb",
+        "meanings": ["هدایت کردن", "انجام دادن", "رسانا بودن"],
+        "domains": ["general", "science", "electronics"],
+        "examples": ["They conducted the experiment.", "Copper conducts electricity."]
+      }
+    ]
+  },
+  {
+    "headword": "organ",
+    "lookup_terms": ["organ"],
+    "variants": ["organs"],
+    "senses": [
+      {
+        "part_of_speech": "noun",
+        "meanings": ["اندام", "ارگان", "ارگ"],
+        "domains": ["biology", "music"],
+        "examples": ["The heart is a vital organ.", "She plays the organ in church."]
+      }
+    ]
+  },
+  {
+    "headword": "case",
+    "lookup_terms": ["case", "case law"],
+    "variants": ["cases"],
+    "senses": [
+      {
+        "part_of_speech": "noun",
+        "meanings": ["مورد", "پرونده", "جعبه"],
+        "domains": ["general", "law", "packaging"],
+        "examples": ["This is a special case.", "The lawyer opened the case file."]
+      }
+    ]
+  },
+  {
+    "headword": "right",
+    "lookup_terms": ["right"],
+    "variants": ["rights"],
+    "senses": [
+      {
+        "part_of_speech": "adjective",
+        "meanings": ["درست", "صحیح"],
+        "domains": ["general"],
+        "examples": ["You are right about that."]
+      },
+      {
+        "part_of_speech": "noun",
+        "meanings": ["حق", "سمت راست"],
+        "domains": ["law", "general"],
+        "examples": ["Everyone has the right to speak.", "Turn right at the light."]
+      }
+    ]
+  },
+  {
+    "headword": "bench",
+    "lookup_terms": ["bench"],
+    "variants": ["benches"],
+    "senses": [
+      {
+        "part_of_speech": "noun",
+        "meanings": ["نیمکت", "هیات قضات", "نیمکت ذخیره"],
+        "domains": ["general", "law", "sports"],
+        "examples": ["They sat on the bench.", "The bench reviewed the ruling."]
+      }
+    ]
+  },
+  {
+    "headword": "set",
+    "lookup_terms": ["set"],
+    "variants": ["sets", "setting"],
+    "senses": [
+      {
+        "part_of_speech": "verb",
+        "meanings": ["قرار دادن", "تنظیم کردن", "غروب کردن"],
+        "domains": ["general"],
+        "examples": ["Set the glass down.", "The sun sets late in summer."]
+      },
+      {
+        "part_of_speech": "noun",
+        "meanings": ["مجموعه", "دستگاه", "سکانس فیلمبرداری"],
+        "domains": ["mathematics", "electronics", "media"],
+        "examples": ["This set has three elements."]
+      }
+    ]
+  },
+  {
+    "headword": "power supply",
+    "lookup_terms": ["power supply"],
+    "variants": ["power supplies"],
+    "senses": [
+      {
+        "part_of_speech": "noun",
+        "meanings": ["منبع تغذیه"],
+        "domains": ["electronics"],
+        "examples": ["Check the power supply before replacing the board."]
+      }
+    ]
+  },
+  {
+    "headword": "take off",
+    "lookup_terms": ["take off"],
+    "variants": ["takes off", "took off", "taking off"],
+    "senses": [
+      {
+        "part_of_speech": "phrasal verb",
+        "meanings": ["بلند شدن", "درآوردن", "رونق گرفتن"],
+        "domains": ["aviation", "general", "business"],
+        "examples": ["The plane took off on time.", "The product took off quickly."]
+      }
+    ]
+  }
+]

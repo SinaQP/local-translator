@@ -1,52 +1,105 @@
-# Local Translator
+# Local Translator + Dictionary
 
-Local-first English-to-Persian translator for personal use. The app runs on `localhost`, uses Gradio for the UI, and keeps translation logic behind provider interfaces so backends can be swapped later.
+Local-first English-to-Persian application for personal use. It runs on
+`localhost`, uses Gradio for the UI, and keeps translation and dictionary logic
+separate behind provider-based services.
 
-## Features
+## What Changed
 
-- Gradio UI with multiline input, translated Persian output, and `Translate`, `Clear`, `Copy` buttons
-- Lazy model loading so only the selected backend loads on first use
-- Default Hugging Face backend: `persiannlp/mt5-small-parsinlu-translation_en_fa`
-- Secondary backend: `facebook/nllb-200-distilled-600M`
-- Optional CTranslate2 provider path for converted `mT5` and `NLLB` models
-- Configurable cache directory, offline-only loading mode, max input length, runtime device, and compute type
-- CPU/GPU runtime detection
-- Clean layered structure: `ui`, `services`, `providers`, `core`, `utils`
-- Basic logging and pytest coverage
+The app is now a hybrid translator and dictionary:
+
+- translation uses a dedicated `TranslationService`
+- dictionary lookup uses a separate `DictionaryService`
+- the UI keeps translation results and dictionary results separate
+- short input behaves dictionary-first
+- longer input behaves translation-first and also suggests dictionary lookups
+
+The default translation model is now
+`persiannlp/mt5-large-parsinlu-translation_en_fa`.
+
+An advanced NLLB option is also available through
+`facebook/nllb-200-distilled-1.3B`. The NLLB providers are configured for:
+
+- source language: `eng_Latn`
+- target language: `pes_Arab`
+- `forced_bos_token_id` set from the tokenizer language map
 
 ## Architecture
 
 ```text
 app/
   core/       configuration, logging, domain errors
-  providers/  provider interface, Transformers backends, CTranslate2 backends, conversion recipes
-  services/   application service orchestration, normalization, provider selection
+  providers/  translation and dictionary provider implementations
+  services/   application services, orchestration, normalization rules
   ui/         Gradio-only UI wiring
-  utils/      device detection and text normalization
+  utils/      text cleanup, device detection, input classification
+  data/       bundled local dictionary dataset
 ```
 
-The service layer does not depend on Gradio. The UI only calls the service.
+Service boundaries:
 
-## Backend Architecture
+- `TranslationService` knows nothing about Gradio.
+- `DictionaryService` knows nothing about Gradio.
+- `ui/gradio_app.py` only talks to the service layer.
 
-- `Transformers` providers are the default runtime path and continue to load Hugging Face checkpoints directly.
-- `CTranslate2` providers are optional and only activate when you configure a converted model directory.
-- Conversion workflow hints live separately from runtime inference code so future conversion automation can be added without tangling provider logic.
+Provider boundaries:
 
-Current provider keys:
+- translation providers implement the translation provider interface
+- dictionary providers implement the dictionary provider interface
+- future backends can be added without rewriting the UI or services
+
+## Current Backends
+
+Translation:
 
 - `hf_mt5`
+  - default
+  - `persiannlp/mt5-large-parsinlu-translation_en_fa`
 - `hf_nllb`
-- `ct2_mt5` when `CT2_MT5_MODEL_DIR` is configured
-- `ct2_nllb` when `CT2_NLLB_MODEL_DIR` is configured
+  - enabled by default
+  - `facebook/nllb-200-distilled-1.3B`
+  - disable with `APP_ENABLE_ADVANCED_NLLB=false`
+- `ct2_mt5`
+  - optional CTranslate2 path when `CT2_MT5_MODEL_DIR` is configured
+- `ct2_nllb`
+  - optional CTranslate2 path when `CT2_NLLB_MODEL_DIR` is configured
+
+Dictionary:
+
+- `local_dictionary`
+  - practical local structured dataset shipped with the app
+- `farsnet_future`
+  - placeholder provider abstraction for future local FarsNet integration
+
+## Runtime Behavior
+
+- single word: dictionary-first
+- short phrase: dictionary-first
+- sentence or paragraph: translation-first
+- long input still exposes quick lookup words so dictionary output is one click away
+
+The Translate tab includes:
+
+- multiline English input
+- translation engine selector
+- runtime device display
+- `Translate`, `Clear`, `Copy`
+- separate Persian translation output
+- separate dictionary preview area
+- quick lookup words extracted from the source text
+
+The Dictionary tab includes:
+
+- lookup for one word or a short phrase
+- structured senses with meanings, part of speech, example lines, and domain labels
 
 ## Requirements
 
 - Python 3.11, 3.12, or 3.13
-- Internet access on the first run to download Hugging Face model weights
-- Enough RAM or VRAM for the selected model
+- first-run internet access for Hugging Face models unless offline cache is ready
+- enough RAM or VRAM for the selected model
 
-## Setup
+## Install
 
 ### Windows PowerShell
 
@@ -57,7 +110,7 @@ python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 ```
 
-If you want to enable CTranslate2 providers:
+Optional CTranslate2 support:
 
 ```powershell
 python -m pip install -e ".[dev,ct2]"
@@ -72,7 +125,7 @@ python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 ```
 
-With the optional CTranslate2 backend:
+Optional CTranslate2 support:
 
 ```bash
 python -m pip install -e ".[dev,ct2]"
@@ -80,41 +133,54 @@ python -m pip install -e ".[dev,ct2]"
 
 ## Run
 
-After installation, the default experience is one command:
+Default entrypoint:
 
 ```powershell
 python -m app.main
 ```
 
-The app starts on `http://127.0.0.1:7860` by default and opens in the browser.
-
-You can also use:
+Alternative launchers:
 
 ```powershell
+python run.py
 python scripts/run_local.py
 ```
 
-## Environment Variables
+Default address:
 
-Copy `.env.example` to `.env` if you want local overrides.
+- `http://127.0.0.1:7860`
 
-Supported variables:
+## Configuration
 
-- `APP_HOST`
-- `APP_PORT`
-- `APP_LOG_LEVEL`
+Copy `.env.example` to `.env` for local overrides.
+
+Key settings:
+
+- `APP_DEFAULT_TRANSLATION_MODEL`
+  - preferred way to select the default translation engine
 - `APP_DEFAULT_MODEL`
+  - still accepted for backward compatibility
 - `APP_DEFAULT_ENGINE`
-- `APP_DEVICE`
-- `APP_COMPUTE_TYPE`
+  - legacy fallback
+- `APP_ENABLE_ADVANCED_NLLB`
+  - enables `hf_nllb`
 - `APP_MODEL_CACHE_DIR`
+  - shared model cache directory
 - `APP_OFFLINE_MODE`
+  - local-cache-only model loading
+- `APP_DEVICE`
+  - `auto`, `cpu`, `cuda`
+- `APP_COMPUTE_TYPE`
+  - `auto`, `int8`, `float16`, `float32`
 - `APP_MAX_INPUT_LENGTH`
-- `APP_OPEN_BROWSER`
-- `APP_SHARE`
-- `GRADIO_ANALYTICS_ENABLED`
-- `HF_HUB_DOWNLOAD_TIMEOUT`
-- `HF_HUB_ETAG_TIMEOUT`
+  - normalized character limit before translation
+- `APP_DICTIONARY_DATA_PATH`
+  - override the bundled dictionary dataset with your own local JSON file
+- `APP_MAX_LOOKUP_RESULTS`
+  - cap dictionary results
+
+Model variables:
+
 - `HF_MT5_MODEL_NAME`
 - `HF_NLLB_MODEL_NAME`
 - `CT2_MT5_MODEL_DIR`
@@ -122,83 +188,110 @@ Supported variables:
 - `CT2_NLLB_MODEL_DIR`
 - `CT2_NLLB_TOKENIZER_SOURCE`
 
-`APP_DEFAULT_MODEL` is the preferred setting for selecting the default engine. `APP_DEFAULT_ENGINE` is still supported for backward compatibility.
+## Offline Mode
 
-## Runtime Behavior
+Set `APP_OFFLINE_MODE=true` to force local-cache-only loading. If the selected
+model is not already present in the local cache, the app fails with a clear
+message instead of silently trying to download files.
 
-- `APP_DEVICE` accepts `auto`, `cpu`, or `cuda`.
-- `APP_COMPUTE_TYPE` accepts `auto`, `int8`, `float16`, or `float32`.
-- `APP_MODEL_CACHE_DIR` points model downloads and cache reads to a specific directory.
-- `APP_OFFLINE_MODE=true` forces `local_files_only` model loading and returns a clear error if the selected model is not already cached locally.
-- `APP_MAX_INPUT_LENGTH` caps normalized input length in characters before inference so the app fails explicitly instead of silently truncating oversized text.
-- Hugging Face providers support `auto`, `float16`, and `float32`. `int8` is reserved for backends that support it natively, such as CTranslate2.
-
-## CTranslate2 Migration Path
-
-The app does not perform model conversion automatically. A CTranslate2 provider becomes available only after you point it at an existing converted model directory.
-
-Typical workflow:
-
-1. Install the optional dependency: `python -m pip install -e ".[ct2]"`
-2. Convert a compatible source model with the CTranslate2 converter.
-3. Set `CT2_MT5_MODEL_DIR` or `CT2_NLLB_MODEL_DIR`.
-4. Optionally set `APP_DEFAULT_MODEL=ct2_mt5` or `APP_DEFAULT_MODEL=ct2_nllb`.
-
-Example conversion commands:
+Example:
 
 ```powershell
-ct2-transformers-converter --model persiannlp/mt5-small-parsinlu-translation_en_fa --output_dir D:\Models\ct2-mt5
-ct2-transformers-converter --model facebook/nllb-200-distilled-600M --output_dir D:\Models\ct2-nllb
-```
-
-Example runtime configuration:
-
-```powershell
-$env:CT2_MT5_MODEL_DIR="D:\Models\ct2-mt5"
-$env:CT2_MT5_TOKENIZER_SOURCE="persiannlp/mt5-small-parsinlu-translation_en_fa"
-$env:APP_DEFAULT_MODEL="ct2_mt5"
-$env:APP_DEVICE="cuda"
-$env:APP_COMPUTE_TYPE="int8"
+$env:APP_MODEL_CACHE_DIR="D:\Models\hf-cache"
+$env:APP_OFFLINE_MODE="true"
 python -m app.main
 ```
 
-If the converted model directory is missing, the app fails with a clear message and shows the converter command pattern to use.
+## Dictionary Dataset
 
-## Test
+The default local dictionary dataset lives in:
 
-```powershell
-python -m pytest
+- `app/data/dictionary/local_dictionary.json`
+
+Expected structure:
+
+```json
+[
+  {
+    "headword": "charge",
+    "lookup_terms": ["charge"],
+    "variants": ["charged", "charges"],
+    "senses": [
+      {
+        "part_of_speech": "noun",
+        "meanings": ["bar", "hazineh"],
+        "domains": ["law", "electronics"],
+        "examples": ["The battery holds a charge."]
+      }
+    ],
+    "notes": ["Optional notes"]
+  }
+]
 ```
 
-Optional linting:
+The bundled dataset is intentionally small and practical. It is there to make
+the local dictionary feature runnable out of the box.
 
-```powershell
-python -m ruff check .
-```
+## Benchmarks
 
-## Benchmark
-
-Use the benchmark script to compare startup time and warm translation latency between the configured backends:
+Use the benchmark script to compare startup time and warm translation latency:
 
 ```powershell
 python scripts/benchmark_models.py --iterations 3
 ```
 
-Common overrides:
+Examples:
 
 ```powershell
+python scripts/benchmark_models.py --engines hf_mt5 hf_nllb --iterations 1
 python scripts/benchmark_models.py --cache-dir D:\Models\hf-cache --offline-mode
-python scripts/benchmark_models.py --engines hf_mt5 --iterations 5
 ```
 
-The benchmark reports:
+## CTranslate2 Migration Path
 
-- startup time: model load time before the first translation
-- translation latency: warm inference time after the model is already loaded
+The current codebase is prepared for higher-performance CTranslate2 backends,
+but it does not fake model conversion.
 
-## Packaging with PyInstaller
+Workflow:
 
-One-folder packaging is intentionally kept simple. The executable shell is packaged, while model weights still come from the local Hugging Face cache on first run.
+1. Install the optional extra: `python -m pip install -e ".[ct2]"`
+2. Convert a compatible source model with `ct2-transformers-converter`
+3. Point `CT2_MT5_MODEL_DIR` or `CT2_NLLB_MODEL_DIR` at the converted model
+4. Optionally set `APP_DEFAULT_TRANSLATION_MODEL=ct2_mt5` or `ct2_nllb`
+
+Example:
+
+```powershell
+ct2-transformers-converter --model persiannlp/mt5-large-parsinlu-translation_en_fa --output_dir D:\Models\ct2-mt5
+ct2-transformers-converter --model facebook/nllb-200-distilled-1.3B --output_dir D:\Models\ct2-nllb
+```
+
+Runtime example:
+
+```powershell
+$env:CT2_MT5_MODEL_DIR="D:\Models\ct2-mt5"
+$env:CT2_MT5_TOKENIZER_SOURCE="persiannlp/mt5-large-parsinlu-translation_en_fa"
+$env:APP_DEFAULT_TRANSLATION_MODEL="ct2_mt5"
+$env:APP_DEVICE="cuda"
+$env:APP_COMPUTE_TYPE="int8"
+python -m app.main
+```
+
+If the converted model directory is missing, the app fails explicitly and tells
+you which conversion command pattern is expected.
+
+## Test And Lint
+
+```powershell
+python -m pytest
+python -m ruff check .
+```
+
+## Packaging With PyInstaller
+
+One-folder packaging is kept simple. The launcher is packaged, but the model
+weights still come from the local Hugging Face cache or your configured cache
+directory.
 
 ```powershell
 python -m PyInstaller `
@@ -213,16 +306,21 @@ python -m PyInstaller `
   scripts/run_local.py
 ```
 
-The build output is placed under `dist/local-translator/`.
+Output:
 
-## Notes
+- `dist/local-translator/`
 
-- Input text is normalized before inference to reduce accidental whitespace noise.
-- Oversized input fails early with a clear message instead of relying on tokenizer truncation.
-- Gradio analytics are disabled by default to keep startup local-first.
-- Hugging Face download timeouts are raised by default to make first-run model downloads more reliable.
-- Offline mode depends on a populated local cache; if the model is missing, the app tells you to disable offline mode once and download it.
-- CTranslate2 providers are intentionally opt-in and require a real converted model directory. The app does not fake or hide that conversion step.
-- The default Parsinlu mT5 model is licensed `cc-by-nc-sa-4.0`.
-- `facebook/nllb-200-distilled-600M` is licensed `cc-by-nc-4.0`.
-- This project is aimed at local personal use, so review model licenses before broader usage.
+## Limitations
+
+- the bundled dictionary dataset is intentionally small, not comprehensive
+- dictionary matching is exact or simple partial matching, not full lexical ranking
+- the app suggests source lookup words, but Gradio does not provide native per-word click selection inside translated text
+- `APP_MAX_INPUT_LENGTH` is measured in normalized characters, not model tokens
+- advanced NLLB and CTranslate2 paths need significantly more memory than the default mT5 path
+
+## License Notes
+
+- `persiannlp/mt5-large-parsinlu-translation_en_fa`: `cc-by-nc-sa-4.0`
+- `facebook/nllb-200-distilled-1.3B`: `cc-by-nc-4.0`
+
+Review model and dataset licenses before broader use beyond personal local work.

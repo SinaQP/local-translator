@@ -126,3 +126,38 @@ class UnsupportedRuntimeConfigurationError(AppError):
             message=message,
             user_message=message,
         )
+
+
+class DictionaryInputError(AppError):
+    def __init__(self, message: str) -> None:
+        super().__init__(message=message, user_message=message)
+
+
+class DictionaryUnsupportedInputError(DictionaryInputError):
+    def __init__(self) -> None:
+        super().__init__(
+            "Dictionary lookup works best for one English word or a short English phrase. "
+            "Use translation for full sentences or paragraphs."
+        )
+
+
+class DictionaryDataLoadError(AppError):
+    def __init__(self, provider_label: str, detail: str) -> None:
+        super().__init__(
+            message=f"{provider_label} failed to load dictionary data: {detail}",
+            user_message=(
+                f"{provider_label} could not load its dictionary dataset. "
+                "Check the configured dictionary data path."
+            ),
+        )
+
+
+class DictionaryLookupFailedError(AppError):
+    def __init__(self, provider_label: str, detail: str) -> None:
+        super().__init__(
+            message=f"{provider_label} failed during dictionary lookup: {detail}",
+            user_message=(
+                f"{provider_label} could not complete the dictionary lookup. "
+                "Try a shorter term or a different backend."
+            ),
+        )

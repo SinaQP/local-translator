@@ -9,8 +9,12 @@ from app.core.logger import configure_logging
 from app.providers.base import ProviderInfo, ProviderRuntimeSettings, TranslationProvider
 from app.providers.ctranslate2_mt5_provider import CTranslate2MT5Provider
 from app.providers.ctranslate2_nllb_provider import CTranslate2NLLBProvider
+from app.providers.dictionary_base import DictionaryProvider
+from app.providers.farsnet_provider import FarsNetDictionaryProvider
 from app.providers.hf_mt5_provider import HuggingFaceMT5Provider
 from app.providers.hf_nllb_provider import HuggingFaceNLLBProvider
+from app.providers.local_dictionary_provider import LocalDictionaryProvider
+from app.services.dictionary_service import DictionaryService
 from app.services.translation_service import TranslationService
 from app.ui.gradio_app import build_app
 from app.utils.device import RuntimeDevice, detect_runtime_device
@@ -20,7 +24,7 @@ LOGGER = logging.getLogger(__name__)
 
 def create_translation_service(config: AppConfig) -> TranslationService:
     runtime_device = detect_runtime_device(config.device)
-    providers = create_providers(config=config, runtime_device=runtime_device)
+    providers = create_translation_providers(config=config, runtime_device=runtime_device)
     return TranslationService(
         providers=providers,
         default_engine=config.default_engine,
@@ -29,7 +33,14 @@ def create_translation_service(config: AppConfig) -> TranslationService:
     )
 
 
-def create_providers(
+def create_dictionary_service(config: AppConfig) -> DictionaryService:
+    return DictionaryService(
+        providers=create_dictionary_providers(config),
+        max_lookup_results=config.max_lookup_results,
+    )
+
+
+def create_translation_providers(
     config: AppConfig,
     runtime_device: RuntimeDevice,
 ) -> dict[str, TranslationProvider]:
@@ -54,11 +65,23 @@ def create_providers(
     }
 
 
+def create_dictionary_providers(config: AppConfig) -> list[DictionaryProvider]:
+    return [
+        LocalDictionaryProvider(data_path=config.dictionary_data_path),
+        FarsNetDictionaryProvider(),
+    ]
+
+
 def create_app(config: AppConfig | None = None) -> gr.Blocks:
     app_config = config or AppConfig.from_env()
     configure_logging(app_config.log_level)
-    service = create_translation_service(app_config)
-    return build_app(service=service, config=app_config)
+    translation_service = create_translation_service(app_config)
+    dictionary_service = create_dictionary_service(app_config)
+    return build_app(
+        translation_service=translation_service,
+        dictionary_service=dictionary_service,
+        config=app_config,
+    )
 
 
 def main() -> None:
@@ -68,7 +91,8 @@ def main() -> None:
     LOGGER.info(
         (
             "Starting translator app on http://%s:%s with default engine '%s', "
-            "offline_mode=%s, cache_dir=%s, device=%s, compute_type=%s, max_input_length=%s."
+            "offline_mode=%s, cache_dir=%s, device=%s, compute_type=%s, "
+            "max_input_length=%s, dictionary_data_path=%s."
         ),
         config.host,
         config.port,
@@ -78,6 +102,7 @@ def main() -> None:
         config.device,
         config.compute_type,
         config.max_input_length,
+        config.dictionary_data_path,
     )
 
     demo.launch(

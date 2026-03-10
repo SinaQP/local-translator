@@ -74,6 +74,7 @@ class AppConfig:
     CT2_MT5_ENGINE = "ct2_mt5"
     CT2_NLLB_ENGINE = "ct2_nllb"
     DEFAULT_MAX_INPUT_LENGTH = 2000
+    DEFAULT_MAX_LOOKUP_RESULTS = 5
 
     host: str = "127.0.0.1"
     port: int = 7860
@@ -84,6 +85,9 @@ class AppConfig:
     device: str = "auto"
     compute_type: str = "auto"
     max_input_length: int = DEFAULT_MAX_INPUT_LENGTH
+    enable_advanced_nllb: bool = True
+    dictionary_data_path: Path = field(default_factory=lambda: _default_dictionary_data_path())
+    max_lookup_results: int = DEFAULT_MAX_LOOKUP_RESULTS
     open_browser: bool = True
     share: bool = False
     providers: dict[str, ProviderSettings] = field(default_factory=dict)
@@ -95,29 +99,33 @@ class AppConfig:
         providers = {
             cls.MT5_ENGINE: ProviderSettings(
                 key=cls.MT5_ENGINE,
-                label="HF mT5 (Parsinlu EN->FA)",
+                label="HF mT5 Large (Parsinlu EN->FA)",
                 model_name=os.getenv(
                     "HF_MT5_MODEL_NAME",
-                    "persiannlp/mt5-small-parsinlu-translation_en_fa",
+                    "persiannlp/mt5-large-parsinlu-translation_en_fa",
                 ),
                 backend="transformers",
                 architecture="mt5",
             ),
-            cls.NLLB_ENGINE: ProviderSettings(
+        }
+        advanced_nllb_enabled = _get_bool_env("APP_ENABLE_ADVANCED_NLLB", True)
+
+        if advanced_nllb_enabled:
+            providers[cls.NLLB_ENGINE] = ProviderSettings(
                 key=cls.NLLB_ENGINE,
-                label="HF NLLB-200 (EN->FA)",
+                label="HF NLLB-200 1.3B (EN->FA)",
                 model_name=os.getenv(
                     "HF_NLLB_MODEL_NAME",
-                    "facebook/nllb-200-distilled-600M",
+                    "facebook/nllb-200-distilled-1.3B",
                 ),
                 backend="transformers",
                 architecture="nllb",
-            ),
-        }
+            )
         providers.update(_build_ct2_provider_settings())
 
         default_engine = (
-            os.getenv("APP_DEFAULT_MODEL")
+            os.getenv("APP_DEFAULT_TRANSLATION_MODEL")
+            or os.getenv("APP_DEFAULT_MODEL")
             or os.getenv("APP_DEFAULT_ENGINE")
             or cls.MT5_ENGINE
         )
@@ -144,6 +152,13 @@ class AppConfig:
             max_input_length=_get_positive_int_env(
                 "APP_MAX_INPUT_LENGTH",
                 cls.DEFAULT_MAX_INPUT_LENGTH,
+            ),
+            enable_advanced_nllb=advanced_nllb_enabled,
+            dictionary_data_path=_get_path_env("APP_DICTIONARY_DATA_PATH")
+            or _default_dictionary_data_path(),
+            max_lookup_results=_get_positive_int_env(
+                "APP_MAX_LOOKUP_RESULTS",
+                cls.DEFAULT_MAX_LOOKUP_RESULTS,
             ),
             open_browser=_get_bool_env("APP_OPEN_BROWSER", True),
             share=_get_bool_env("APP_SHARE", False),
@@ -174,7 +189,7 @@ def _build_ct2_provider_settings() -> dict[str, ProviderSettings]:
             label="CTranslate2 mT5 (Parsinlu EN->FA)",
             model_name=os.getenv(
                 "HF_MT5_MODEL_NAME",
-                "persiannlp/mt5-small-parsinlu-translation_en_fa",
+                "persiannlp/mt5-large-parsinlu-translation_en_fa",
             ),
             backend="ctranslate2",
             architecture="mt5",
@@ -183,7 +198,7 @@ def _build_ct2_provider_settings() -> dict[str, ProviderSettings]:
                 "CT2_MT5_TOKENIZER_SOURCE",
                 os.getenv(
                     "HF_MT5_MODEL_NAME",
-                    "persiannlp/mt5-small-parsinlu-translation_en_fa",
+                    "persiannlp/mt5-large-parsinlu-translation_en_fa",
                 ),
             ),
         )
@@ -195,7 +210,7 @@ def _build_ct2_provider_settings() -> dict[str, ProviderSettings]:
             label="CTranslate2 NLLB-200 (EN->FA)",
             model_name=os.getenv(
                 "HF_NLLB_MODEL_NAME",
-                "facebook/nllb-200-distilled-600M",
+                "facebook/nllb-200-distilled-1.3B",
             ),
             backend="ctranslate2",
             architecture="nllb",
@@ -204,9 +219,13 @@ def _build_ct2_provider_settings() -> dict[str, ProviderSettings]:
                 "CT2_NLLB_TOKENIZER_SOURCE",
                 os.getenv(
                     "HF_NLLB_MODEL_NAME",
-                    "facebook/nllb-200-distilled-600M",
+                    "facebook/nllb-200-distilled-1.3B",
                 ),
             ),
         )
 
     return provider_settings
+
+
+def _default_dictionary_data_path() -> Path:
+    return Path(__file__).resolve().parents[1] / "data" / "dictionary" / "local_dictionary.json"
