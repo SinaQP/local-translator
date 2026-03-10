@@ -1,0 +1,111 @@
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+from app.core.errors import TranslationFailedError
+from app.providers.base import ProviderInfo, ProviderRuntimeSettings, TranslationProvider
+from app.providers.hf_support import build_pretrained_kwargs, raise_model_load_error
+from app.utils.device import RuntimeDevice, get_torch_dtype
+
+LOGGER = logging.getLogger(__name__)
+
+
+class HuggingFaceMT5Provider(TranslationProvider):
+    def __init__(
+        self,
+        info: ProviderInfo,
+        runtime_device: RuntimeDevice,
+        runtime_settings: ProviderRuntimeSettings | None = None,
+    ) -> None:
+        super().__init__(
+            info=info,
+            runtime_device=runtime_device,
+            runtime_settings=runtime_settings,
+        )
+        self._model: Any | None = None
+        self._tokenizer: Any | None = None
+
+    def load(self) -> None:
+        if self._model is not None and self._tokenizer is not None:
+            return
+
+        LOGGER.info("Loading mT5 model '%s'.", self.model_name)
+
+        try:
+            self._tokenizer = self._create_tokenizer()
+            self._model = self._create_model()
+            self._model.to(self.runtime_device.torch_device)
+            self._model.eval()
+        except Exception as error:
+            raise_model_load_error(
+                provider_label=self.label,
+                model_name=self.model_name,
+                runtime_settings=self.runtime_settings,
+                error=error,
+            )
+
+    def translate(self, text: str) -> str:
+        self.load()
+
+        try:
+            import torch
+
+            tokenizer = self._require_tokenizer()
+            model = self._require_model()
+
+            encoded_input = tokenizer(
+                text,
+                return_tensors="pt",
+                truncation=True,
+                max_length=512,
+            )
+            encoded_input = {
+                key: value.to(model.device)
+                for key, value in encoded_input.items()
+            }
+
+            with torch.inference_mode():
+                generated_tokens = model.generate(
+                    **encoded_input,
+                    max_new_tokens=256,
+                )
+
+            translated_text = tokenizer.batch_decode(
+                generated_tokens,
+                skip_special_tokens=True,
+            )[0]
+            return translated_text.strip()
+        except TranslationFailedError:
+            raise
+        except Exception as error:
+            raise TranslationFailedError(self.label, str(error)) from error
+
+    def _require_model(self) -> Any:
+        if self._model is None:
+            raise TranslationFailedError(self.label, "Model was not loaded.")
+        return self._model
+
+    def _require_tokenizer(self) -> Any:
+        if self._tokenizer is None:
+            raise TranslationFailedError(self.label, "Tokenizer was not loaded.")
+        return self._tokenizer
+
+    def _create_model(self) -> Any:
+        from transformers import AutoModelForSeq2SeqLM
+
+        return AutoModelForSeq2SeqLM.from_pretrained(
+            self.model_name,
+            dtype=get_torch_dtype(self.runtime_device),
+            **build_pretrained_kwargs(self.runtime_settings),
+        )
+
+    def _create_tokenizer(self) -> Any:
+        from transformers import AutoTokenizer
+
+        return AutoTokenizer.from_pretrained(
+            self.model_name,
+            legacy=True,
+            use_fast=False,
+            **build_pretrained_kwargs(self.runtime_settings),
+        )

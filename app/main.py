@@ -1,0 +1,116 @@
+from __future__ import annotations
+
+import logging
+
+import gradio as gr
+
+from app.core.config import AppConfig, ProviderSettings
+from app.core.logger import configure_logging
+from app.providers.base import ProviderInfo, ProviderRuntimeSettings, TranslationProvider
+from app.providers.hf_mt5_provider import HuggingFaceMT5Provider
+from app.providers.hf_nllb_provider import HuggingFaceNLLBProvider
+from app.services.translation_service import TranslationService
+from app.ui.gradio_app import build_app
+from app.utils.device import RuntimeDevice, detect_runtime_device
+
+LOGGER = logging.getLogger(__name__)
+
+
+def create_translation_service(config: AppConfig) -> TranslationService:
+    runtime_device = detect_runtime_device()
+    providers = create_providers(config=config, runtime_device=runtime_device)
+    return TranslationService(
+        providers=providers,
+        default_engine=config.default_engine,
+        runtime_device=runtime_device,
+        max_input_length=config.max_input_length,
+    )
+
+
+def create_providers(
+    config: AppConfig,
+    runtime_device: RuntimeDevice,
+) -> dict[str, TranslationProvider]:
+    if config.model_cache_dir is not None and not config.offline_mode:
+        config.model_cache_dir.mkdir(parents=True, exist_ok=True)
+
+    runtime_settings = ProviderRuntimeSettings(
+        cache_dir=config.model_cache_dir,
+        offline_only=config.offline_mode,
+    )
+
+    return {
+        engine_key: _build_provider(
+            engine_key=engine_key,
+            settings=settings,
+            runtime_device=runtime_device,
+            runtime_settings=runtime_settings,
+        )
+        for engine_key, settings in config.providers.items()
+    }
+
+
+def create_app(config: AppConfig | None = None) -> gr.Blocks:
+    app_config = config or AppConfig.from_env()
+    configure_logging(app_config.log_level)
+    service = create_translation_service(app_config)
+    return build_app(service=service, config=app_config)
+
+
+def main() -> None:
+    config = AppConfig.from_env()
+    demo = create_app(config)
+
+    LOGGER.info(
+        (
+            "Starting translator app on http://%s:%s with default engine '%s', "
+            "offline_mode=%s, cache_dir=%s, max_input_length=%s."
+        ),
+        config.host,
+        config.port,
+        config.default_engine,
+        config.offline_mode,
+        config.model_cache_dir,
+        config.max_input_length,
+    )
+
+    demo.launch(
+        server_name=config.host,
+        server_port=config.port,
+        share=config.share,
+        inbrowser=config.open_browser,
+        show_error=True,
+    )
+
+
+def _build_provider(
+    engine_key: str,
+    settings: ProviderSettings,
+    runtime_device: RuntimeDevice,
+    runtime_settings: ProviderRuntimeSettings,
+) -> TranslationProvider:
+    info = ProviderInfo(
+        key=engine_key,
+        label=settings.label,
+        model_name=settings.model_name,
+    )
+
+    if engine_key == AppConfig.MT5_ENGINE:
+        return HuggingFaceMT5Provider(
+            info=info,
+            runtime_device=runtime_device,
+            runtime_settings=runtime_settings,
+        )
+
+    if engine_key == AppConfig.NLLB_ENGINE:
+        return HuggingFaceNLLBProvider(
+            info=info,
+            runtime_device=runtime_device,
+            runtime_settings=runtime_settings,
+        )
+
+    raise ValueError(f"Unsupported provider key during startup: {engine_key}")
+
+
+if __name__ == "__main__":
+    main()
