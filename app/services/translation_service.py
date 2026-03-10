@@ -105,5 +105,5 @@ class TranslationService:
             translated_text=translated_text.strip(),
             engine_key=provider.key,
             engine_label=provider.label,
-            runtime_device_label=self._runtime_device.label,
+            runtime_device_label=provider.runtime_label,
         )

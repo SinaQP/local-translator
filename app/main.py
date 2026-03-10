@@ -7,6 +7,8 @@ import gradio as gr
 from app.core.config import AppConfig, ProviderSettings
 from app.core.logger import configure_logging
 from app.providers.base import ProviderInfo, ProviderRuntimeSettings, TranslationProvider
+from app.providers.ctranslate2_mt5_provider import CTranslate2MT5Provider
+from app.providers.ctranslate2_nllb_provider import CTranslate2NLLBProvider
 from app.providers.hf_mt5_provider import HuggingFaceMT5Provider
 from app.providers.hf_nllb_provider import HuggingFaceNLLBProvider
 from app.services.translation_service import TranslationService
@@ -17,7 +19,7 @@ LOGGER = logging.getLogger(__name__)
 
 
 def create_translation_service(config: AppConfig) -> TranslationService:
-    runtime_device = detect_runtime_device()
+    runtime_device = detect_runtime_device(config.device)
     providers = create_providers(config=config, runtime_device=runtime_device)
     return TranslationService(
         providers=providers,
@@ -37,6 +39,8 @@ def create_providers(
     runtime_settings = ProviderRuntimeSettings(
         cache_dir=config.model_cache_dir,
         offline_only=config.offline_mode,
+        device=config.device,
+        compute_type=config.compute_type,
     )
 
     return {
@@ -64,13 +68,15 @@ def main() -> None:
     LOGGER.info(
         (
             "Starting translator app on http://%s:%s with default engine '%s', "
-            "offline_mode=%s, cache_dir=%s, max_input_length=%s."
+            "offline_mode=%s, cache_dir=%s, device=%s, compute_type=%s, max_input_length=%s."
         ),
         config.host,
         config.port,
         config.default_engine,
         config.offline_mode,
         config.model_cache_dir,
+        config.device,
+        config.compute_type,
         config.max_input_length,
     )
 
@@ -95,18 +101,36 @@ def _build_provider(
         model_name=settings.model_name,
     )
 
-    if engine_key == AppConfig.MT5_ENGINE:
+    if settings.backend == "transformers" and settings.architecture == "mt5":
         return HuggingFaceMT5Provider(
             info=info,
             runtime_device=runtime_device,
             runtime_settings=runtime_settings,
         )
 
-    if engine_key == AppConfig.NLLB_ENGINE:
+    if settings.backend == "transformers" and settings.architecture == "nllb":
         return HuggingFaceNLLBProvider(
             info=info,
             runtime_device=runtime_device,
             runtime_settings=runtime_settings,
+        )
+
+    if settings.backend == "ctranslate2" and settings.architecture == "mt5":
+        return CTranslate2MT5Provider(
+            info=info,
+            runtime_device=runtime_device,
+            runtime_settings=runtime_settings,
+            converted_model_dir=settings.converted_model_dir,
+            tokenizer_source=settings.tokenizer_source or settings.model_name,
+        )
+
+    if settings.backend == "ctranslate2" and settings.architecture == "nllb":
+        return CTranslate2NLLBProvider(
+            info=info,
+            runtime_device=runtime_device,
+            runtime_settings=runtime_settings,
+            converted_model_dir=settings.converted_model_dir,
+            tokenizer_source=settings.tokenizer_source or settings.model_name,
         )
 
     raise ValueError(f"Unsupported provider key during startup: {engine_key}")

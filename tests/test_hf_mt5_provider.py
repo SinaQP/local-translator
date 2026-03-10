@@ -5,9 +5,10 @@ from typing import Any
 
 import pytest
 
-from app.core.errors import OfflineModelUnavailableError
+from app.core.errors import OfflineModelUnavailableError, UnsupportedRuntimeConfigurationError
 from app.providers.base import ProviderInfo, ProviderRuntimeSettings
 from app.providers.hf_mt5_provider import HuggingFaceMT5Provider
+from app.providers.hf_support import resolve_transformers_dtype
 from app.utils.device import RuntimeDevice
 
 
@@ -36,7 +37,9 @@ class InspectableMT5Provider(HuggingFaceMT5Provider):
                 model_name="persiannlp/mt5-small-parsinlu-translation_en_fa",
             ),
             runtime_device=RuntimeDevice(
+                requested_device="auto",
                 torch_device="cpu",
+                ctranslate2_device="cpu",
                 label="CPU",
                 torch_dtype_name="float32",
             ),
@@ -103,3 +106,33 @@ def test_provider_raises_clear_error_when_offline_model_is_missing(
 
     with pytest.raises(OfflineModelUnavailableError):
         provider.load()
+
+
+def test_transformers_runtime_rejects_int8_compute_type() -> None:
+    with pytest.raises(UnsupportedRuntimeConfigurationError):
+        resolve_transformers_dtype(
+            runtime_device=RuntimeDevice(
+                requested_device="auto",
+                torch_device="cpu",
+                ctranslate2_device="cpu",
+                label="CPU",
+                torch_dtype_name="float32",
+            ),
+            runtime_settings=ProviderRuntimeSettings(compute_type="int8"),
+            provider_label="HF mT5 (Parsinlu EN->FA)",
+        )
+
+
+def test_transformers_runtime_rejects_cpu_float16() -> None:
+    with pytest.raises(UnsupportedRuntimeConfigurationError):
+        resolve_transformers_dtype(
+            runtime_device=RuntimeDevice(
+                requested_device="auto",
+                torch_device="cpu",
+                ctranslate2_device="cpu",
+                label="CPU",
+                torch_dtype_name="float32",
+            ),
+            runtime_settings=ProviderRuntimeSettings(compute_type="float16"),
+            provider_label="HF mT5 (Parsinlu EN->FA)",
+        )

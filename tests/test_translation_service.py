@@ -28,7 +28,9 @@ class FakeProvider(TranslationProvider):
                 model_name="fake-model",
             ),
             runtime_device=RuntimeDevice(
+                requested_device="auto",
                 torch_device="cpu",
+                ctranslate2_device="cpu",
                 label="CPU",
                 torch_dtype_name="float32",
             ),
@@ -53,7 +55,9 @@ def test_translate_normalizes_text_before_provider_call() -> None:
         providers={provider.key: provider},
         default_engine=provider.key,
         runtime_device=RuntimeDevice(
+            requested_device="auto",
             torch_device="cpu",
+            ctranslate2_device="cpu",
             label="CPU",
             torch_dtype_name="float32",
         ),
@@ -73,7 +77,9 @@ def test_translate_rejects_empty_input() -> None:
         providers={provider.key: provider},
         default_engine=provider.key,
         runtime_device=RuntimeDevice(
+            requested_device="auto",
             torch_device="cpu",
+            ctranslate2_device="cpu",
             label="CPU",
             torch_dtype_name="float32",
         ),
@@ -89,7 +95,9 @@ def test_translate_rejects_unknown_engine() -> None:
         providers={provider.key: provider},
         default_engine=provider.key,
         runtime_device=RuntimeDevice(
+            requested_device="auto",
             torch_device="cpu",
+            ctranslate2_device="cpu",
             label="CPU",
             torch_dtype_name="float32",
         ),
@@ -105,7 +113,9 @@ def test_translate_wraps_unexpected_provider_errors() -> None:
         providers={provider.key: provider},
         default_engine=provider.key,
         runtime_device=RuntimeDevice(
+            requested_device="auto",
             torch_device="cpu",
+            ctranslate2_device="cpu",
             label="CPU",
             torch_dtype_name="float32",
         ),
@@ -121,7 +131,9 @@ def test_translate_rejects_input_above_max_length() -> None:
         providers={provider.key: provider},
         default_engine=provider.key,
         runtime_device=RuntimeDevice(
+            requested_device="auto",
             torch_device="cpu",
+            ctranslate2_device="cpu",
             label="CPU",
             torch_dtype_name="float32",
         ),

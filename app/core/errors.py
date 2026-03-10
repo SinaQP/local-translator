@@ -84,3 +84,45 @@ class InputTooLongError(AppError):
                 f"The configured limit is {max_length} characters."
             ),
         )
+
+
+class ConvertedModelNotAvailableError(AppError):
+    def __init__(
+        self,
+        provider_label: str,
+        converted_model_dir: str,
+        conversion_command: str,
+    ) -> None:
+        super().__init__(
+            message=(
+                f"{provider_label} requires a converted CTranslate2 model at "
+                f"'{converted_model_dir}', but it was not found."
+            ),
+            user_message=(
+                f"{provider_label} requires a converted CTranslate2 model directory at "
+                f"'{converted_model_dir}'. Convert the source model first, for example: "
+                f"{conversion_command}"
+            ),
+        )
+
+
+class MissingDependencyError(AppError):
+    def __init__(self, dependency_name: str, provider_label: str) -> None:
+        super().__init__(
+            message=f"{provider_label} requires optional dependency '{dependency_name}'.",
+            user_message=(
+                f"{provider_label} requires the optional dependency '{dependency_name}'. "
+                "Install the CTranslate2 extra before using this backend."
+            ),
+        )
+
+
+class UnsupportedRuntimeConfigurationError(AppError):
+    def __init__(self, provider_label: str, detail: str) -> None:
+        message = (
+            f"{provider_label} does not support the requested runtime configuration: {detail}"
+        )
+        super().__init__(
+            message=message,
+            user_message=message,
+        )

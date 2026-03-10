@@ -38,7 +38,7 @@ def main() -> None:
     args = parse_args()
     base_config = AppConfig.from_env()
     config = build_config_from_args(base_config, args)
-    runtime_device = detect_runtime_device()
+    runtime_device = detect_runtime_device(config.device)
     engine_keys = args.engines or list(config.providers.keys())
 
     results = [
@@ -68,7 +68,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--engines",
         nargs="*",
-        choices=[AppConfig.MT5_ENGINE, AppConfig.NLLB_ENGINE],
+        choices=[
+            AppConfig.MT5_ENGINE,
+            AppConfig.NLLB_ENGINE,
+            AppConfig.CT2_MT5_ENGINE,
+            AppConfig.CT2_NLLB_ENGINE,
+        ],
         help="Subset of configured engines to benchmark. Defaults to both.",
     )
     parser.add_argument(

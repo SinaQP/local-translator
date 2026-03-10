@@ -5,8 +5,12 @@ from typing import Any
 
 from app.core.errors import TranslationFailedError
 from app.providers.base import ProviderInfo, ProviderRuntimeSettings, TranslationProvider
-from app.providers.hf_support import build_pretrained_kwargs, raise_model_load_error
-from app.utils.device import RuntimeDevice, get_torch_dtype
+from app.providers.hf_support import (
+    build_pretrained_kwargs,
+    raise_model_load_error,
+    resolve_transformers_dtype,
+)
+from app.utils.device import RuntimeDevice
 
 LOGGER = logging.getLogger(__name__)
 
@@ -96,7 +100,11 @@ class HuggingFaceMT5Provider(TranslationProvider):
 
         return AutoModelForSeq2SeqLM.from_pretrained(
             self.model_name,
-            dtype=get_torch_dtype(self.runtime_device),
+            dtype=resolve_transformers_dtype(
+                runtime_device=self.runtime_device,
+                runtime_settings=self.runtime_settings,
+                provider_label=self.label,
+            ),
             **build_pretrained_kwargs(self.runtime_settings),
         )
 

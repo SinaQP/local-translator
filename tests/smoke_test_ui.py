@@ -18,7 +18,9 @@ class FakeProvider(TranslationProvider):
                 model_name="fake-model",
             ),
             runtime_device=RuntimeDevice(
+                requested_device="auto",
                 torch_device="cpu",
+                ctranslate2_device="cpu",
                 label="CPU",
                 torch_dtype_name="float32",
             ),
@@ -47,7 +49,9 @@ def test_build_app_returns_gradio_blocks() -> None:
         providers={provider.key: provider},
         default_engine=provider.key,
         runtime_device=RuntimeDevice(
+            requested_device="auto",
             torch_device="cpu",
+            ctranslate2_device="cpu",
             label="CPU",
             torch_dtype_name="float32",
         ),

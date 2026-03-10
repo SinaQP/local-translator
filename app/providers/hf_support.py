@@ -2,8 +2,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.core.errors import ModelLoadError, OfflineModelUnavailableError
+from app.core.errors import (
+    ModelLoadError,
+    OfflineModelUnavailableError,
+    UnsupportedRuntimeConfigurationError,
+)
 from app.providers.base import ProviderRuntimeSettings
+from app.utils.device import RuntimeDevice, get_torch_dtype
 
 OFFLINE_CACHE_MISS_MARKERS = (
     "local_files_only",
@@ -24,6 +29,23 @@ def build_pretrained_kwargs(runtime_settings: ProviderRuntimeSettings) -> dict[s
     if runtime_settings.offline_only:
         kwargs["local_files_only"] = True
     return kwargs
+
+
+def resolve_transformers_dtype(
+    runtime_device: RuntimeDevice,
+    runtime_settings: ProviderRuntimeSettings,
+    provider_label: str,
+) -> Any:
+    if runtime_settings.compute_type == "int8":
+        raise UnsupportedRuntimeConfigurationError(
+            provider_label=provider_label,
+            detail="compute_type=int8 is not supported by the Transformers runtime path.",
+        )
+
+    try:
+        return get_torch_dtype(runtime_device, runtime_settings.compute_type)
+    except ValueError as error:
+        raise UnsupportedRuntimeConfigurationError(provider_label, str(error)) from error
 
 
 def raise_model_load_error(

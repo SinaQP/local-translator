@@ -16,6 +16,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+ct2 = [
+    "ctranslate2>=4.6,<5.0",
+]
 dev = [
     "pyinstaller>=6.0,<7.0",
     "pytest>=8.0,<9.0",

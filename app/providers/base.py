@@ -18,6 +18,8 @@ class ProviderInfo:
 class ProviderRuntimeSettings:
     cache_dir: Path | None = None
     offline_only: bool = False
+    device: str = "auto"
+    compute_type: str = "auto"
 
 
 class TranslationProvider(ABC):
@@ -50,6 +52,10 @@ class TranslationProvider(ABC):
     @property
     def runtime_settings(self) -> ProviderRuntimeSettings:
         return self._runtime_settings
+
+    @property
+    def runtime_label(self) -> str:
+        return self.runtime_device.label
 
     @abstractmethod
     def load(self) -> None:
